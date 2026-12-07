@@ -9,19 +9,27 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [providerName, setProviderName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: 'error' | 'success' | 'info';
+    text: string;
+  } | null>(null);
   const router = useRouter();
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setStatusMessage(null);
 
     const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
     });
 
     if (authError || !authData.user) {
-      alert('Signup Error: ' + (authError?.message || 'Unable to create user'));
+      setStatusMessage({
+        type: 'error',
+        text: 'Signup Error: ' + (authError?.message || 'Unable to create user'),
+      });
       setLoading(false);
       return;
     }
@@ -35,8 +43,8 @@ export default function SignupPage() {
       .insert([
         {
           user_id: authData.user.id,
-          email,
-          provider_name: providerName,
+          email: email.trim(),
+          provider_name: providerName.trim(),
           subscription_expires_at: formattedExpiry,
           is_pro: false,
           free_entries_used: 0,
@@ -44,12 +52,30 @@ export default function SignupPage() {
       ]);
 
     if (profileError) {
-      alert('Profile Error: ' + profileError.message);
-    } else {
-      alert('Account successfully created! Please login.');
-      router.push('/login');
+      setStatusMessage({
+        type: 'error',
+        text: 'Profile Error: ' + profileError.message,
+      });
+      setLoading(false);
+      return;
     }
+
+    // यदि तुरंत session मिल गया है तो सीधे डैशबोर्ड पर भेजें
+    if (authData.session) {
+      router.push('/');
+      router.refresh();
+      return;
+    }
+
+    // यदि email confirmation चालू है तो स्पष्ट जानकारी देकर login पर भेजें
+    setStatusMessage({
+      type: 'info',
+      text: 'Account created! Please check your email to confirm your account, then login.',
+    });
     setLoading(false);
+    setTimeout(() => {
+      router.push('/login');
+    }, 1800);
   };
 
   return (
@@ -59,6 +85,20 @@ export default function SignupPage() {
           <h1 className="text-2xl font-extrabold text-white">Join ServiceMitra Pro</h1>
           <p className="text-slate-400 text-xs">Create your vendor account &amp; start your free trial</p>
         </div>
+
+        {statusMessage && (
+          <div
+            className={`rounded-xl px-4 py-3 text-xs font-medium border ${
+              statusMessage.type === 'error'
+                ? 'bg-red-950/60 border-red-800 text-red-200'
+                : statusMessage.type === 'info'
+                ? 'bg-cyan-950/60 border-cyan-800 text-cyan-200'
+                : 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
+            }`}
+          >
+            {statusMessage.text}
+          </div>
+        )}
 
         <form onSubmit={handleSignup} className="space-y-4">
           <div>
