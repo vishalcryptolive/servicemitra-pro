@@ -75,6 +75,8 @@ export default function Home() {
   const [editNextServiceDate, setEditNextServiceDate] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingBookingId, setDeletingBookingId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -85,6 +87,10 @@ export default function Home() {
 
   const supportEmail = 'thevishalrai.official@gmail.com';
   const businessLocation = 'New Delhi, India';
+
+  const showNotice = (type: 'success' | 'error' | 'info', text: string) => {
+    setNotice({ type, text });
+  };
 
   const canViewRevenue = userRole === 'owner' || userRole === 'manager' || userRole === 'super_admin';
   const canManageRoles = userRole === 'owner' || userRole === 'super_admin';
@@ -321,13 +327,13 @@ export default function Home() {
   const handleSaveShopSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageShopSettings) {
-      alert('Only Owner can update shop settings.');
+      showNotice('error', 'Only Owner can update shop settings.');
       return;
     }
 
     const effectiveOwnerId = workspaceOwnerId || userId;
     if (!effectiveOwnerId) {
-      alert('User session not found.');
+      showNotice('error', 'User session not found.');
       return;
     }
 
@@ -346,12 +352,12 @@ export default function Home() {
       .eq('user_id', effectiveOwnerId);
 
     if (error) {
-      alert('Shop settings save error: ' + error.message);
+      showNotice('error', 'Shop settings save error: ' + error.message);
     } else {
       setProviderName(cleanedShopName);
       setShopPhone(cleanedPhone);
       setShopAddress(cleanedAddress);
-      alert('Shop details updated successfully!');
+      showNotice('success', 'Shop details updated successfully!');
       if (userId && userEmail) {
         await fetchStaffProfiles(effectiveOwnerId, userId, userEmail);
       }
@@ -362,7 +368,7 @@ export default function Home() {
   const handleAssignStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageRoles) {
-      alert('Only Owner can assign staff.');
+      showNotice('error', 'Only Owner can assign staff.');
       return;
     }
     const cleanEmail = staffEmailInput.trim();
@@ -375,9 +381,9 @@ export default function Home() {
     });
 
     if (error) {
-      alert(error.message);
+      showNotice('error', error.message);
     } else {
-      alert('Staff role assigned successfully!');
+      showNotice('success', 'Staff role assigned successfully!');
       setStaffEmailInput('');
       if (userId && userEmail) {
         await fetchStaffProfiles(workspaceOwnerId || userId, userId, userEmail);
@@ -388,11 +394,11 @@ export default function Home() {
 
   const handleRoleChange = async (profileItem: any, nextRole: StaffAssignableRole) => {
     if (!canManageRoles) {
-      alert('Only Owner can change roles.');
+      showNotice('error', 'Only Owner can change roles.');
       return;
     }
     if (!['manager', 'receptionist', 'technician'].includes(nextRole)) {
-      alert('Invalid role.');
+      showNotice('error', 'Invalid role.');
       return;
     }
 
@@ -411,7 +417,7 @@ export default function Home() {
     const { error } = await updateQuery;
 
     if (error) {
-      alert('Role update error: ' + error.message);
+      showNotice('error', 'Role update error: ' + error.message);
     } else {
       setStaffProfiles((prev) =>
         prev.map((p) => {
@@ -429,6 +435,7 @@ export default function Home() {
       ) {
         setUserRole(nextRole);
       }
+      showNotice('success', 'Staff role updated.');
     }
 
     setRoleSavingId(null);
@@ -464,13 +471,13 @@ export default function Home() {
 
   const handleRenewPlan = async (planType: 'monthly' | 'yearly') => {
     if (!window.Razorpay) {
-      alert('Razorpay SDK failed to load. Please check your internet connection.');
+      showNotice('error', 'Razorpay SDK failed to load. Please check your internet connection.');
       return;
     }
 
     const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
     if (!razorpayKey) {
-      alert('Payment gateway key is not configured.');
+      showNotice('error', 'Payment gateway key is not configured.');
       return;
     }
 
@@ -480,7 +487,7 @@ export default function Home() {
 
     const accessToken = session?.access_token;
     if (!accessToken) {
-      alert('Session expired. Please log in again.');
+      showNotice('error', 'Session expired. Please log in again.');
       return;
     }
 
@@ -547,7 +554,7 @@ export default function Home() {
             const verifyData = await verifyRes.json();
 
             if (!verifyRes.ok || !verifyData.success) {
-              alert('Payment verification failed: ' + (verifyData.error || 'Unknown error'));
+              showNotice('error', 'Payment verification failed: ' + (verifyData.error || 'Unknown error'));
               return;
             }
 
@@ -555,13 +562,14 @@ export default function Home() {
             setSubscriptionExpiry(nextExpiry);
             setIsProPlan(true);
             setIsExpired(false);
-            alert(
-              `Payment Verified! Plan successfully renewed for ${
+            showNotice(
+              'success',
+              `Payment Verified! Plan renewed for ${
                 daysToAdd === 365 ? '1 Year' : '30 Days'
               }${nextExpiry ? ` (Valid till ${nextExpiry})` : ''}.`
             );
           } catch (err: any) {
-            alert('Verification request error: ' + (err?.message || 'Please contact support.'));
+            showNotice('error', 'Verification request error: ' + (err?.message || 'Please contact support.'));
           }
         }
       },
@@ -596,14 +604,15 @@ export default function Home() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canCreateBooking) {
-      alert('Technician role cannot create new bookings.');
+      showNotice('error', 'Technician role cannot create new bookings.');
       return;
     }
     setLoading(true);
+    setNotice(null);
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || !user.email) {
-      alert('User not logged in!');
+      showNotice('error', 'User not logged in!');
       setLoading(false);
       return;
     }
@@ -652,7 +661,8 @@ export default function Home() {
     const entriesUsed = Math.max(Number(profile?.free_entries_used) || 0, currentBookingCount);
 
     if (!hasActivePro && entriesUsed >= FREE_TRIAL_LIMIT) {
-      alert(
+      showNotice(
+        'error',
         `Your ${FREE_TRIAL_LIMIT} free trial entries have ended. Please activate a subscription plan to continue!`
       );
       setIsProPlan(false);
@@ -666,6 +676,9 @@ export default function Home() {
     const lCost = Number(labourCost) || 0;
     const enteredPrice = Number(price) || 0;
     const finalPrice = enteredPrice > 0 ? enteredPrice : pCost + lCost;
+
+    // Cash या UPI चुनने पर status अपने-आप Completed, वरना Pending
+    const initialStatus = paymentMethod === 'Cash' || paymentMethod === 'UPI' ? 'Completed' : 'Pending';
 
     const { error: bookingError } = await supabase.from('bookings').insert([
       {
@@ -682,14 +695,14 @@ export default function Home() {
         payment_note: paymentNote.trim() || null,
         parts_used: partsUsed.trim() || null,
         amc_expiry_date: amcExpiryDate || null,
-        status: 'Pending',
+        status: initialStatus,
         next_service_date: nextServiceDate || null,
         user_id: effectiveOwnerId,
       },
     ]);
 
     if (bookingError) {
-      alert('Samasya aayi hai: ' + bookingError.message);
+      showNotice('error', 'Booking save error: ' + bookingError.message);
     } else {
       const nextUsedCount = entriesUsed + 1;
       if (!hasActivePro) {
@@ -699,7 +712,12 @@ export default function Home() {
           .eq('user_id', effectiveOwnerId);
       }
 
-      alert('Booking safaltapoorvak save ho gayi hai!');
+      showNotice(
+        'success',
+        initialStatus === 'Completed'
+          ? 'Booking saved & marked Completed!'
+          : 'Booking saved under Pending!'
+      );
       setName('');
       setPhone('');
       setApplianceInfo('');
@@ -728,7 +746,7 @@ export default function Home() {
 
   const startEditingBooking = (item: any) => {
     if (!canEditOrDeleteBooking) {
-      alert('Technician role cannot edit bookings.');
+      showNotice('error', 'Technician role cannot edit bookings.');
       return;
     }
     setEditingBookingId(item.id);
@@ -771,12 +789,12 @@ export default function Home() {
   const handleSaveBookingEdit = async (e: React.FormEvent, id: number) => {
     e.preventDefault();
     if (!canEditOrDeleteBooking) {
-      alert('Technician role cannot edit bookings.');
+      showNotice('error', 'Technician role cannot edit bookings.');
       return;
     }
     const effectiveOwnerId = workspaceOwnerId || userId;
     if (!effectiveOwnerId) {
-      alert('Workspace not found.');
+      showNotice('error', 'Workspace not found.');
       return;
     }
 
@@ -810,27 +828,25 @@ export default function Home() {
       .eq('user_id', effectiveOwnerId);
 
     if (error) {
-      alert('Update error: ' + error.message);
+      showNotice('error', 'Update error: ' + error.message);
     } else {
       cancelEditingBooking();
       await fetchBookings(effectiveOwnerId);
+      showNotice('success', 'Booking updated.');
     }
     setSavingEdit(false);
   };
 
-  const handleDeleteBooking = async (id: number, customerName: string) => {
+  const handleDeleteBooking = async (id: number) => {
     if (!canEditOrDeleteBooking) {
-      alert('Technician role cannot delete bookings.');
+      showNotice('error', 'Technician role cannot delete bookings.');
       return;
     }
     const effectiveOwnerId = workspaceOwnerId || userId;
     if (!effectiveOwnerId) {
-      alert('Workspace not found.');
+      showNotice('error', 'Workspace not found.');
       return;
     }
-
-    const confirmed = window.confirm(`Delete booking for "${customerName}"? This cannot be undone.`);
-    if (!confirmed) return;
 
     setDeletingBookingId(id);
     const { error } = await supabase
@@ -840,12 +856,14 @@ export default function Home() {
       .eq('user_id', effectiveOwnerId);
 
     if (error) {
-      alert('Delete error: ' + error.message);
+      showNotice('error', 'Delete error: ' + error.message);
     } else {
       if (editingBookingId === id) {
         cancelEditingBooking();
       }
+      setConfirmDeleteId(null);
       await fetchBookings(effectiveOwnerId);
+      showNotice('info', 'Booking deleted.');
     }
     setDeletingBookingId(null);
   };
@@ -874,11 +892,11 @@ export default function Home() {
 
   const handleExportCsv = () => {
     if (!canExportCsv) {
-      alert('CSV export is restricted for Technician role.');
+      showNotice('error', 'CSV export is restricted for Technician role.');
       return;
     }
     if (filteredBookings.length === 0) {
-      alert('Export karne ke liye koi booking nahi hai.');
+      showNotice('info', 'Export karne ke liye koi booking nahi hai.');
       return;
     }
 
@@ -1018,7 +1036,7 @@ export default function Home() {
 
   const handlePrintInvoice = (item: any) => {
     if (!canBillingAndShare) {
-      alert('Billing access is restricted for Technician role.');
+      showNotice('error', 'Billing access is restricted for Technician role.');
       return;
     }
     const printWindow = window.open('', '_blank');
@@ -1558,6 +1576,27 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 p-5 md:p-8">
+      {notice && (
+        <div
+          className={`max-w-6xl mx-auto mb-4 rounded-xl border px-4 py-3 text-xs md:text-sm font-semibold flex items-center justify-between gap-3 ${
+            notice.type === 'error'
+              ? 'bg-red-50 border-red-200 text-red-800'
+              : notice.type === 'info'
+              ? 'bg-sky-50 border-sky-200 text-sky-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-xs font-bold opacity-70 hover:opacity-100"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {trialLocked && (
         <div className="max-w-6xl mx-auto bg-red-600 text-white text-center py-3 px-4 rounded-xl mb-6 font-bold text-sm shadow-sm flex flex-col md:flex-row justify-between items-center gap-3">
           <span>
@@ -2402,14 +2441,35 @@ export default function Home() {
                             >
                               ✏️ Edit
                             </button>
-                            <button
-                              type="button"
-                              disabled={deletingBookingId === item.id}
-                              onClick={() => handleDeleteBooking(item.id, item.name)}
-                              className="bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 px-2.5 py-1 rounded-full text-xs font-semibold transition disabled:opacity-50"
-                            >
-                              {deletingBookingId === item.id ? 'Deleting...' : '🗑️ Delete'}
-                            </button>
+
+                            {confirmDeleteId === item.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={deletingBookingId === item.id}
+                                  onClick={() => handleDeleteBooking(item.id)}
+                                  className="bg-red-600 text-white hover:bg-red-700 px-2.5 py-1 rounded-full text-xs font-bold transition disabled:opacity-50"
+                                >
+                                  {deletingBookingId === item.id ? '...' : 'Confirm'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="bg-slate-200 text-slate-700 hover:bg-slate-300 px-2 py-1 rounded-full text-xs font-semibold transition"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={deletingBookingId === item.id}
+                                onClick={() => setConfirmDeleteId(item.id)}
+                                className="bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 px-2.5 py-1 rounded-full text-xs font-semibold transition disabled:opacity-50"
+                              >
+                                🗑️ Delete
+                              </button>
+                            )}
                           </>
                         )}
                       </div>
