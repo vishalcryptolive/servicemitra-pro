@@ -1252,48 +1252,48 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 font-black text-white shadow-sm">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-3 sm:px-4 sm:py-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-sm font-black text-white shadow-sm sm:h-10 sm:w-10">
                 SM
               </div>
-              <div>
-                <span className="text-lg font-extrabold tracking-tight text-slate-900">
+              <div className="min-w-0">
+                <span className="block truncate text-base font-extrabold tracking-tight text-slate-900 sm:inline sm:text-lg">
                   ServiceMitra Pro
                 </span>
-                <span className="ml-2 hidden rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-xs font-semibold text-teal-700 sm:inline-block">
+                <span className="ml-2 hidden rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-700 lg:inline-block">
                   Service Bookings &amp; Billing
                 </span>
               </div>
             </div>
 
             <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-              <button type="button" onClick={() => scrollToSection('features')} className="hover:text-teal-700 transition">
+              <button type="button" onClick={() => scrollToSection('features')} className="transition hover:text-teal-700">
                 Features
               </button>
-              <button type="button" onClick={() => scrollToSection('pricing')} className="hover:text-teal-700 transition">
+              <button type="button" onClick={() => scrollToSection('pricing')} className="transition hover:text-teal-700">
                 Pricing
               </button>
-              <button type="button" onClick={() => scrollToSection('policies')} className="hover:text-teal-700 transition">
+              <button type="button" onClick={() => scrollToSection('policies')} className="transition hover:text-teal-700">
                 Policies
               </button>
-              <button type="button" onClick={() => scrollToSection('contact')} className="hover:text-teal-700 transition">
+              <button type="button" onClick={() => scrollToSection('contact')} className="transition hover:text-teal-700">
                 Contact
               </button>
             </nav>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2">
               <a
                 href="/login"
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 transition"
+                className="whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 sm:px-4 sm:text-sm"
               >
                 Login
               </a>
               <a
                 href="/signup"
-                className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 transition shadow-sm"
+                className="whitespace-nowrap rounded-xl bg-teal-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700 sm:px-4 sm:text-sm"
               >
-                Start Free Trial
+                Free Trial
               </a>
             </div>
           </div>
@@ -1361,7 +1361,7 @@ export default function Home() {
         <section id="pricing" className="mx-auto max-w-6xl px-4 py-10">
           <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">Subscription Plans</h2>
           <p className="mt-2 text-sm text-slate-600">
-            Transparent pricing in INR (₹). New accounts can start with a limited free trial before upgrading.
+            Transparent pricing in INR (₹). Start with a free trial first, or select a plan for your shop.
           </p>
 
           <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -1369,7 +1369,7 @@ export default function Home() {
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-xl font-bold text-slate-900">Monthly Plan</h3>
-                  <span className="rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-semibold text-teal-700">
+                  <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
                     30 Days Validity
                   </span>
                 </div>
@@ -1377,25 +1377,33 @@ export default function Home() {
                   ₹499 <span className="text-sm font-normal text-slate-500">/ 30 days</span>
                 </p>
                 <ul className="mt-6 space-y-2.5 text-sm text-slate-600">
-                  <li>• Unlimited service bookings &amp; customer search</li>
+                  <li>• Service bookings, customer history &amp; search</li>
                   <li>• Printable service invoices &amp; revenue tracking</li>
                   <li>• One-click WhatsApp bill &amp; review share</li>
                   <li>• Support via {supportEmail}</li>
                 </ul>
               </div>
-              <a
-                href="/login"
-                className="mt-8 block w-full rounded-xl bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-slate-800 transition"
-              >
-                Login to Subscribe (₹499)
-              </a>
+              <div className="mt-8 space-y-2.5">
+                <a
+                  href="/signup"
+                  className="block w-full rounded-xl bg-slate-900 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-slate-800"
+                >
+                  Select Monthly Plan (₹499)
+                </a>
+                <p className="text-center text-xs text-slate-500">
+                  New here? Free trial available •{' '}
+                  <a href="/login" className="font-semibold text-teal-700 hover:underline">
+                    Existing user login
+                  </a>
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-col justify-between rounded-2xl border-2 border-teal-500 bg-white p-7 shadow-sm">
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-xl font-bold text-slate-900">Yearly Plan</h3>
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                     365 Days Validity
                   </span>
                 </div>
@@ -1409,12 +1417,20 @@ export default function Home() {
                   <li>• Support via {supportEmail}</li>
                 </ul>
               </div>
-              <a
-                href="/login"
-                className="mt-8 block w-full rounded-xl bg-teal-600 px-4 py-3 text-center text-sm font-bold text-white hover:bg-teal-700 transition"
-              >
-                Login to Subscribe (₹1,999)
-              </a>
+              <div className="mt-8 space-y-2.5">
+                <a
+                  href="/signup"
+                  className="block w-full rounded-xl bg-teal-600 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-teal-700"
+                >
+                  Select Yearly Plan (₹1,999)
+                </a>
+                <p className="text-center text-xs text-slate-500">
+                  New here? Free trial available •{' '}
+                  <a href="/login" className="font-semibold text-teal-700 hover:underline">
+                    Existing user login
+                  </a>
+                </p>
+              </div>
             </div>
           </div>
         </section>
